@@ -99,6 +99,27 @@ function heightOf(tags, i) {
   return 6 + ((i * 2654435761) % 9);
 }
 
+// Ways come back whole, so a trunk road can run on for kilometres outside the box.
+// Keep only the stretches within a margin of it.
+const [minX, minY] = toXY({ lat: s, lon: w });
+const [maxX, maxY] = toXY({ lat: n, lon: e });
+const MARGIN = 250;
+const near = ([x, y]) => x > minX - MARGIN && x < maxX + MARGIN && y > minY - MARGIN && y < maxY + MARGIN;
+function clipLine(pts) {
+  const parts = [];
+  let cur = [];
+  for (const p of pts) {
+    if (near(p)) cur.push(p);
+    else if (cur.length) {
+      cur.push(p);
+      parts.push(cur);
+      cur = [];
+    }
+  }
+  if (cur.length > 1) parts.push(cur);
+  return parts.filter((x) => x.length > 1);
+}
+
 const data = await overpass();
 const out = { city: id, origin: city.origin, bbox: city.bbox, credit: "© OpenStreetMap contributors", roads: [], buildings: [], green: [], water: [] };
 let bi = 0;
@@ -109,7 +130,9 @@ for (const el of data.elements) {
     if (!ring || ring.length < 2) continue;
     const pts = ring.map(toXY);
     if (tags.highway && ROAD_CLASSES[tags.highway]) {
-      out.roads.push({ c: ROAD_CLASSES[tags.highway], n: tags.name ?? "", p: flat(simplify(pts, 1.5)) });
+      for (const part of clipLine(pts)) out.roads.push({ c: ROAD_CLASSES[tags.highway], n: tags.name ?? "", p: flat(simplify(part, 1.5)) });
+    } else if (!pts.some(near)) {
+      continue;
     } else if (tags.building) {
       const sp = simplifyRing(pts, 0.8);
       if (sp.length >= 3) out.buildings.push({ h: heightOf(tags, bi++), p: flat(sp) });
