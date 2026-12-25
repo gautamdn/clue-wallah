@@ -28,7 +28,7 @@ export interface Route {
   /** One line from the quizmaster before the first clue. */
   intro: string;
   /** Where the vehicle starts, if not the city's default. Keep it clear of every place. */
-  start?: { lat: number; lon: number };
+  start?: Start;
   stops: Stop[];
   connect: {
     question: string;
@@ -36,6 +36,15 @@ export interface Route {
     accept: string[];
     reveal: string;
   };
+}
+
+export interface Start {
+  lat: number;
+  lon: number;
+  /** Compass heading in degrees the auto faces at the start. */
+  heading?: number;
+  /** Shown on the start screen, e.g. "Majestic bus stand". */
+  label: string;
 }
 
 export interface Road {
@@ -61,7 +70,8 @@ export interface City {
   /** First ride number 1 is on this local date (YYYY-MM-DD). */
   launch: string;
   bounds: { south: number; west: number; north: number; east: number };
-  start: { lat: number; lon: number };
+  /** Where every ride begins: a real way into the city, like a bus stand or station. */
+  start: Start;
   vehicle: "auto" | "cycle";
   places: Place[];
   routes: Route[];

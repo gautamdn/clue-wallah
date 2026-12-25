@@ -11,7 +11,8 @@ export const bangalore: City = {
   status: "live",
   launch: "2026-12-25",
   bounds: { south: 12.944, west: 77.566, north: 13.004, east: 77.626 },
-  start: { lat: 12.9665, lon: 77.5878 },
+  // Everyone arrives at Majestic, the city bus stand opposite the railway station.
+  start: { lat: 12.97679, lon: 77.5726, heading: 90, label: "Majestic bus stand" },
   vehicle: "auto",
   places: [
     { id: "vidhana", name: "Vidhana Soudha", lat: 12.9796, lon: 77.5906, source: WIKI + "Vidhana_Soudha" },
@@ -33,7 +34,6 @@ export const bangalore: City = {
     { id: "rajbhavan", name: "Raj Bhavan", lat: 12.982257, lon: 77.59136, source: WIKI + "Lok_Bhavan,_Bengaluru" },
     { id: "palace", name: "Bangalore Palace", lat: 12.9987, lon: 77.592, source: WIKI + "Bengaluru_Palace" },
     { id: "freedom", name: "Freedom Park", lat: 12.9772722, lon: 77.5818444, source: WIKI + "Freedom_Park,_Bengaluru" },
-    { id: "majestic", name: "Majestic Bus Station", lat: 12.97679, lon: 77.5726, source: WIKI + "Kempegowda_Bus_Station" },
     { id: "krmarket", name: "K.R. Market", lat: 12.9647, lon: 77.5775, source: "estimate" },
     { id: "fort", name: "Bangalore Fort", lat: 12.962875, lon: 77.575956, source: WIKI + "Bangalore_Fort" },
     { id: "tipu", name: "Tipu Sultan's Summer Palace", lat: 12.9594944, lon: 77.5735722, source: WIKI + "Tipu_Sultan%27s_Summer_Palace" },
@@ -43,7 +43,7 @@ export const bangalore: City = {
     {
       id: "blr-behind-bars",
       title: "Behind bars",
-      intro: "Four stops in the old heart of the city. Crack each clue, ride there, and keep an eye out for what ties them together.",
+      intro: "Your bus has just pulled into Majestic. Four stops in the old heart of the city: crack each clue, ride there, and watch for what ties them together.",
       stops: [
         {
           answer: "freedom",
@@ -92,7 +92,7 @@ export const bangalore: City = {
     {
       id: "blr-royal-names",
       title: "Hidden royals",
-      intro: "Four stops from the flower market to the High Court. Every name on today's ride is hiding something.",
+      intro: "Off the bus at Majestic, then four stops from the flower market to the High Court. Every name on today's ride is hiding something.",
       stops: [
         {
           answer: "krmarket",
@@ -139,53 +139,52 @@ export const bangalore: City = {
       },
     },
     {
-      id: "blr-twins",
-      title: "Far from home",
-      intro: "A long ride today, from the palace in the north to Lalbagh in the south. Each stop has a famous relative somewhere else.",
-      start: { lat: 12.99, lon: 77.5935 },
+      id: "blr-tigers-den",
+      title: "The tiger's den",
+      intro: "Off the bus at Majestic and south into the old pete. Four stops, close together, and one family behind all of them.",
       stops: [
-        {
-          answer: "palace",
-          clue:
-            "Begin at a royal home finished in the 1870s for a Maharaja, on land once owned by a school principal called John Garrett. Its turrets and battlements pay Tudor tribute to an English monarch's castle beside the Thames.",
-          hint: "Think Windsor, in Bengaluru.",
-          learn:
-            "Bangalore Palace was built in the 1870s for Chamarajendra Wadiyar X. Its Tudor Revival design is based on Windsor Castle, and its 454 acres once belonged to John Garrett.",
-          sources: [WIKI + "Bengaluru_Palace"],
-        },
-        {
-          answer: "stmarks",
-          clue:
-            "Ride to the church at the head of MG Road whose dome follows the lines of Wren's cathedral in London. It burned in 1923, fell in again in 1924 just as the repairs were ending, and was rebuilt by 1927.",
-          hint: "It shares a name with the road beside it and with one of the four evangelists.",
-          learn:
-            "St Mark's Cathedral was built in 1808 to 1812 in English Baroque, on the lines of St Paul's in London. A church historian in the 1800s reportedly called it 'the ugliest ever constructed'.",
-          sources: [WIKI + "St._Mark%27s_Cathedral,_Bengaluru"],
-        },
         {
           answer: "krmarket",
           clue:
-            "Next, the flower market. Its designer, Lakshminarasappa, took his plan from a Calcutta market named after Sir Stuart Hogg, and right beside it is a Sultan's summer palace built of teak.",
-          hint: "Two initials and the word Market.",
+            "Ride to where the city's jasmine is weighed before sunrise. In 1791 this ground, then the bed of a lake called Siddikatte, is where the British fought their way toward the walls next door.",
+          hint: "People call it City Market, or by two initials.",
           learn:
-            "The K.R. Market hall takes its plan from Calcutta's Sir Stuart Hogg Market. Before the market, the site was Siddikatte lake, and in 1791 it was a battlefield.",
+            "K.R. Market stands on the old Siddikatte lake, which became a battlefield in 1791. Its hall was modelled on Calcutta's Sir Stuart Hogg Market, and it is one of Asia's biggest flower markets.",
           sources: [WIKI + "Krishna_Rajendra_Market"],
+        },
+        {
+          answer: "fort",
+          clue:
+            "Next door, find what's left of those walls. A Vijayanagara chieftain raised them in mud in 1537, a later ruler rebuilt them in stone, and in 1791 Cornwallis's army broke through. A marble plaque marks the breach beside the one gate still standing.",
+          hint: "The surviving gate is named after a northern capital.",
+          learn:
+            "Kempe Gowda I began the fort in mud in 1537, and Hyder Ali rebuilt it in stone. The British took it on 21 March 1791. The Delhi Gate and a plaque at the breach survive.",
+          sources: [WIKI + "Bangalore_Fort"],
+        },
+        {
+          answer: "tipu",
+          clue:
+            "Inside those walls stood a ruler's retreat for the hot months, begun in 1781 and finished in 1791. Its pillars, balconies and arches are almost entirely teak.",
+          hint: "Its finisher was known as the Tiger of Mysore.",
+          learn:
+            "Tipu Sultan's Summer Palace was begun by his father Hyder Ali in 1781 and completed by Tipu in 1791. It is built almost entirely of teak.",
+          sources: [WIKI + "Tipu_Sultan%27s_Summer_Palace"],
         },
         {
           answer: "glasshouse",
           clue:
-            "Finish under a roof you can see through, in Hyder Ali's garden. In 1889 a prince laid the stone for a conservatory built on the lines of the giant iron-framed hall of London's 1851 Exhibition. Its flower shows bring the whole city out.",
-          hint: "The centrepiece of Lalbagh.",
+            "Finish in a garden commissioned in 1760 on the Mughal model and completed by the next ruler. Its centrepiece came more than a century later: a conservatory begun in 1889 on the lines of the iron-framed hall of London's Great Exhibition.",
+          hint: "It's the centrepiece of the Red Garden.",
           learn:
             "Lalbagh was begun by Hyder Ali in 1760 and finished by Tipu Sultan. Its Glass House follows the Crystal Palace, and the rock in the garden is about 3,000 million years old.",
           sources: ["https://audiala.com", WIKI + "Lal_Bagh"],
         },
       ],
       connect: {
-        question: "Name the connect. What do all four stops have in common?",
-        accept: ["copy", "copies", "copied", "replica", "model", "imitat", "inspired", "based on", "lookalike", "look alike", "clone", "tribute", "duplicate", "borrow", "twin", "double", "version of"],
+        question: "Name the connect. Whose city was this?",
+        accept: ["tipu", "hyder", "haidar", "hyderali", "tiger of mysore", "sultanate", "mysore sultan"],
         reveal:
-          "Copies. Windsor Castle, St Paul's Cathedral, Calcutta's Hogg Market and the Crystal Palace each have a Bengaluru twin.",
+          "Hyder Ali and Tipu Sultan. The battlefield before their fort, the fort itself, their summer palace, and the garden they began and finished.",
       },
     },
   ],

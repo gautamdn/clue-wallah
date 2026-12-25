@@ -11,7 +11,7 @@ export const bombay: City = {
   status: "preview",
   launch: "2026-12-25",
   bounds: { south: 18.9185, west: 72.819, north: 18.947, east: 72.84 },
-  start: { lat: 18.929, lon: 72.828 },
+  start: { lat: 18.9416, lon: 72.8352, heading: 200, label: "outside CSMT" },
   vehicle: "cycle",
   places: [
     { id: "stthomas", name: "St Thomas Cathedral", lat: 18.93167, lon: 72.83361, source: WIKI + "St._Thomas_Cathedral,_Mumbai" },
