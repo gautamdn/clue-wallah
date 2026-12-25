@@ -13,7 +13,8 @@ npm test           # engine, every route, and a full ride through the UI
 npm run build      # static site in dist/
 ```
 
-Controls: hold anywhere on the map and the auto steers there. Arrow keys or WASD on a laptop.
+Controls: put a thumb down anywhere to drive, slide it left or right to steer, lift it to coast,
+and hold BRAKE to stop. Arrow keys or WASD on a laptop. Every ride starts at Majestic bus stand.
 `#bombay` at the end of the URL opens the Bombay preview.
 
 ## How a ride scores
@@ -30,7 +31,7 @@ The streak counts consecutive days. Missing a day resets it.
 
 ## Cities, in ship order
 
-1. **Bengaluru** (live): three rides. *Behind bars*, *Hidden royals*, *Far from home*.
+1. **Bengaluru** (live): three rides from Majestic. *Behind bars*, *Hidden royals*, *The tiger's den*.
 2. **Bombay** (preview at `#bombay`): two rides in Fort. Some coordinates are still estimates.
 3. **Atlanta** (planned): Buckhead, Midtown and Duluth first.
 
@@ -44,12 +45,19 @@ voice lines. See `src/cities/types.ts`.
 - Clues never name their own answer (the route tests enforce this).
 - Clues are original. Don't reuse league questions: they belong to their setters.
 
-## Maps
+## The 3D city
 
-The live site draws real streets from OpenStreetMap tiles, credited on screen. Before a public
-launch with real traffic, switch `TILE_URL` in `src/engine/map.ts` to a tile provider with a
-plan that allows it (OSM's own tile servers are for light use). Sandboxed previews can't load
-outside images, so they fall back to hand-traced main roads labelled as approximate.
+The ride is a three.js scene built from real OpenStreetMap data: every road, park, lake and
+building footprint in central Bengaluru, with heights from OSM where they're mapped. The data is
+baked ahead of time into `public/data/<city>.json` (whole metres east and north of an origin), so
+the game never calls a map server.
+
+To re-bake, run the **Bake map data** workflow in GitHub Actions, or `node scripts/bake-osm.mjs
+bengaluru` on a machine that can reach Overpass. Map data © OpenStreetMap contributors (ODbL);
+the credit shows on the start screen.
+
+Buildings stream in around the auto in 320 m chunks. The route tests drive every ride on the
+real road network with a simple autopilot, so a broken stop or an unreachable beacon fails CI.
 
 ## Deploy on Netlify
 

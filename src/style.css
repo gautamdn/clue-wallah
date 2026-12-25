@@ -83,6 +83,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--yellow); ou
 .how { padding-left: 22px; margin: 18px 0 0; }
 .how li { margin: 6px 0; }
 .streak-line { font-weight: 700; margin: 12px 0 0; color: var(--marigold); text-align: center; }
+.credit { font-size: 13px; color: #6a5a3a; margin: 14px 0 0; text-align: center; }
 .preview-note { font-size: 14px; color: #6a5a3a; margin-top: 12px; }
 
 .big {
