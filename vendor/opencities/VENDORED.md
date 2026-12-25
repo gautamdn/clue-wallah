@@ -9,7 +9,7 @@ Clue Wallah's 3D cities come from [OpenCities](https://github.com/william-wei-zh
 ## What we changed
 
 - `engine/explore/avatar.ts` is replaced by `overrides/explore/avatar.ts`, Clue Wallah's own runner made in code, with the same API.
-- Places are prepared by `scripts/vendor-opencities.mjs` the way opencities.dev prepares them (map cut into squares, contributors' buildings applied, landmark positions filled in), for five places: Mumbai, Tokyo, Paris, New York and Rio de Janeiro. The whole-map `scene.json` is left out because the squares hold the same map.
+- Places are copied by `scripts/vendor-opencities.mjs` for five places: Mumbai, Tokyo, Paris, New York and Rio de Janeiro. It gathers contributors' buildings into `edits.json` and fills in each landmark's position, as opencities.dev does. The viewer opens each city's whole `scene.json` and cuts it into squares in the browser, as it does for OpenCities' plain-data embeds.
 - `public/opencities/drive/car.bin` is OpenCities' car, an original design by zhou-boxuan.
 
 ## Updating

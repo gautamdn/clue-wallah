@@ -1,4 +1,4 @@
-// Copies the OpenCities viewer and the race's cities into this repo, prepared the way opencities.dev prepares them.
+// Copies the OpenCities viewer and the race's cities into this repo.
 // Usage: node scripts/vendor-opencities.mjs <path to an OpenCities checkout>
 // OpenCities: https://github.com/william-wei-zhu/opencities (code MIT, city data ODbL). See vendor/opencities/VENDORED.md.
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -24,16 +24,14 @@ cpSync(join(src, "site/public/drive/car.bin"), join(here, "public/opencities/dri
 // 2. The helpers opencities.dev uses to prepare a place, bundled with this repo's copy of three.js.
 const { outputFiles: [helpers] } = await build({
   stdin: {
-    contents: `export { cut } from "./engine/squares.ts"; export { smallOnes } from "./engine/heavy.ts"; export { pack } from "./engine/pack.ts";
-      export { applyEdits, howKnown, flatten } from "./engine/data.ts"; export { STYLES } from "./engine/styles.ts";
-      export { placeLandmarks } from "./builder/tour.mjs";`,
+    contents: `export { applyEdits } from "./engine/data.ts"; export { placeLandmarks } from "./builder/tour.mjs";`,
     resolveDir: join(src, "packages/opencities/src"), loader: "ts",
   },
   bundle: true, format: "esm", platform: "node", write: false, nodePaths: [join(here, "node_modules")], logLevel: "error",
 });
-const { cut, smallOnes, pack, applyEdits, howKnown, STYLES, placeLandmarks } = await import(`data:text/javascript;base64,${Buffer.from(helpers.contents).toString("base64")}`);
+const { applyEdits, placeLandmarks } = await import(`data:text/javascript;base64,${Buffer.from(helpers.contents).toString("base64")}`);
 
-// 3. Each city, as the site serves it: the map cut into squares, contributors' buildings, and the tour's positions.
+// 3. Each city: its map, contributors' buildings, and the tour's positions.
 const out = join(here, "public/places");
 rmSync(out, { recursive: true, force: true });
 const read = (folder, kind) => (existsSync(join(folder, kind)) ? readdirSync(join(folder, kind)).filter((f) => f.endsWith(".json")).map((f) => json(join(folder, kind, f))) : []);
@@ -44,25 +42,12 @@ for (const id of PLACES) {
   const edits = { buildings: Object.fromEntries(read(folder, "buildings").map((b) => [b.id, b])), businesses: read(folder, "businesses") };
   writeFileSync(join(target, "edits.json"), JSON.stringify(edits));
   writeFileSync(join(target, "edits-light.json"), JSON.stringify({ ...edits, buildings: Object.fromEntries(Object.entries(edits.buildings).map(([k, { sections, ...b }]) => [k, b])) }));
-  const data = json(join(folder, "scene.json")), facts = existsSync(join(folder, "facts.json")) ? json(join(folder, "facts.json")) : {};
-  const drawn = applyEdits(data, edits, place.center);
-  const { base, spots, rows, details } = cut(drawn, place.center, STYLES[place.style]?.tiles, (b) => howKnown(b, facts, edits), false);
-  const later = [];
-  for (const [key, own] of rows) {
-    const { big, small } = smallOnes(own.p, new Set((own.x ?? []).map(([group]) => group)));
-    if (small.length) { Object.assign(own, { p: big, s: true }); later.push([`${key}-small`, JSON.stringify({ b: [], p: small, t: [] })]); }
-  }
-  const files = [["base-packed", JSON.stringify(pack(base))], ...spots.map((s) => [s.key, JSON.stringify(rows.get(s.key))]), ...[...details].map(([k, parts]) => [k, JSON.stringify(parts)]), ...later];
-  const made = "v1", into = join(target, "squares", made);
-  mkdirSync(into, { recursive: true });
-  for (const [name, text] of files) writeFileSync(join(into, `${name}.json`), text);
-  // The whole map stays only as the viewer's fallback; the squares are what loads.
-  rmSync(join(target, "scene.json"));
-  // Small photos to show while the sharp ones load.
-  if (place.photos) for (const n of ["near", "mid", "far"]) cpSync(join(folder, `${n}-small.webp`), join(target, `${n}-first.webp`));
+  // The viewer opens the whole map and cuts it into squares in the browser, as it does for OpenCities' plain-data embeds.
+  // That keeps each city to a couple of dozen files.
+  const drawn = applyEdits(json(join(folder, "scene.json")), edits, place.center);
   const landmarks = placeLandmarks(place, drawn, {});
-  writeFileSync(join(target, "place.json"), JSON.stringify({ ...place, landmarks, squares: { made, spots, packed: true } }));
+  writeFileSync(join(target, "place.json"), JSON.stringify({ ...place, landmarks }));
   index.push({ id, name: place.name, country: place.country, center: place.center, landmarks: landmarks.map(({ id: lid, name, at }) => ({ id: lid, name, at })), sources: place.sources });
-  console.log(`${id}: ${spots.length} squares, ${landmarks.filter((l) => l.at).length}/${landmarks.length} landmarks placed`);
+  console.log(`${id}: ${landmarks.filter((l) => l.at).length}/${landmarks.length} landmarks placed`);
 }
 writeFileSync(join(out, "index.json"), JSON.stringify(index, null, 1));
