@@ -1,41 +1,56 @@
-// The ride itself: vehicle physics, stop check-ins, lifelines and grading. No DOM here,
-// so the same code runs in the browser and in the route tests.
+// The ride itself: auto-rickshaw handling, collisions with real buildings, stop check-ins,
+// lifelines and grading. No DOM or WebGL here, so the route tests run it directly.
 import type { City, Place, Route } from "../cities/types.ts";
+import type { WorldQuery } from "../world/citymap.ts";
 import type { Grade } from "./daily.ts";
-import { haversine, metresPerUnit, project, unproject, type Pt } from "./geo.ts";
+import { dist, LocalFrame, wrap, type Vec } from "./frame.ts";
 import { gradeConnect } from "./grade.ts";
 
-export const CHECK_IN_METRES = 45;
+export const CHECK_IN_METRES = 35;
 export const WRONG_PENALTY = 15;
 export const HINT_PENALTY = 20;
 export const ARROW_PENALTY = 45;
-const MAX_SPEED = 44; // m/s. Game speed, not real traffic: most stops are a 10 to 40 second ride.
-const ACCEL = 20;
-const DRAG = 16;
-const TURN = 2.9; // rad/s at full speed
+
+// Handling. Arcade numbers: quick to speed, planted at speed, nimble when slow.
+export const TOP_SPEED = 30; // m/s on a road: arcade fast, so a stop is a 30 to 90 second ride
+const OFFROAD_SPEED = 14;
+const ACCEL = 9;
+const BRAKE = 24;
+const COAST_DRAG = 3.5;
+const STEER_RESPONSE = 9;
+const YAW_SLOW = 2.5; // rad/s near walking pace
+const YAW_FAST = 1.05; // rad/s at top speed
 
 export interface Control {
-  /** Steer toward this world point (touch or mouse held down). */
-  target?: Pt;
-  /** Keyboard: -1 left .. 1 right. */
+  /** -1 full left .. 1 full right. */
   steer?: number;
-  /** Keyboard: 1 pedal, -1 brake, 0 coast. */
+  /** 1 accelerate, 0 coast, -1 brake. */
   throttle?: number;
+  /** Autopilot toward a point, for tests and demos. */
+  target?: Vec;
 }
 
 export type Phase = "riding" | "reveal" | "connect" | "done";
 
-export interface CheckIn {
-  place: Place;
-  correct: boolean;
+export interface StepEvents {
+  checkIn?: { place: Place; correct: boolean };
+  bump?: boolean;
 }
 
 export class RideGame {
+  readonly city: City;
+  readonly route: Route;
+  readonly frame: LocalFrame;
+  readonly world: WorldQuery | null;
   readonly places: Place[];
-  readonly world: Map<string, Pt>;
-  pos: Pt;
-  heading = 0; // radians, 0 = north, clockwise
+  readonly local: Map<string, Vec>;
+  pos: Vec;
+  heading = 0; // radians from north, clockwise
   speed = 0;
+  steer = 0; // smoothed steering, -1..1
+  onRoad = true;
+  roadName = "";
+  bumpTimer = 0;
   stopIndex = 0;
   phase: Phase = "riding";
   elapsed = 0;
@@ -46,23 +61,26 @@ export class RideGame {
   arrowUsed = false;
   connectTries = 0;
   connectRight = false;
-  trail: Pt[] = [];
+  trail: Vec[] = [];
   private inside: string | null = null;
-  private readonly mpu: number;
-  readonly city: City;
-  readonly route: Route;
+  private readonly min: Vec;
+  private readonly max: Vec;
 
-  constructor(city: City, route: Route) {
+  constructor(city: City, route: Route, frame: LocalFrame, world: WorldQuery | null = null) {
     this.city = city;
     this.route = route;
+    this.frame = frame;
+    this.world = world;
     this.places = city.places;
-    this.world = new Map(city.places.map((p) => [p.id, project(p.lat, p.lon)]));
-    const start = route.start ?? city.start;
-    this.pos = project(start.lat, start.lon);
-    this.mpu = metresPerUnit(city.start.lat);
+    this.local = new Map(city.places.map((p) => [p.id, frame.toLocal(p.lat, p.lon)]));
     for (const stop of route.stops) {
-      if (!this.world.has(stop.answer)) throw new Error(`Route ${route.id}: no place "${stop.answer}"`);
+      if (!this.local.has(stop.answer)) throw new Error(`Route ${route.id}: no place "${stop.answer}"`);
     }
+    const start = route.start ?? city.start;
+    this.pos = frame.toLocal(start.lat, start.lon);
+    this.heading = ((start.heading ?? 0) * Math.PI) / 180;
+    this.min = frame.toLocal(city.bounds.south, city.bounds.west);
+    this.max = frame.toLocal(city.bounds.north, city.bounds.east);
   }
 
   get stop() {
@@ -73,78 +91,108 @@ export class RideGame {
     return this.places.find((p) => p.id === this.stop.answer)!;
   }
 
+  get targetLocal(): Vec {
+    return this.local.get(this.stop.answer)!;
+  }
+
   get totalSeconds(): number {
     return this.elapsed + this.penalty;
   }
 
-  latLon() {
-    return unproject(this.pos);
-  }
-
-  /** Advance the simulation. Returns a check-in when the vehicle reaches a place. */
-  step(dt: number, control: Control): CheckIn | null {
-    if (this.phase !== "riding") return null;
+  step(dt: number, control: Control): StepEvents {
+    const events: StepEvents = {};
+    if (this.phase !== "riding") {
+      this.speed = Math.max(0, this.speed - BRAKE * dt);
+      return events;
+    }
     this.elapsed += dt;
+    this.bumpTimer = Math.max(0, this.bumpTimer - dt);
 
+    let steerIn = control.steer ?? 0;
     let throttle = control.throttle ?? 0;
-    let steer = control.steer ?? 0;
     if (control.target) {
-      const dx = control.target.x - this.pos.x;
-      const dy = control.target.y - this.pos.y;
-      const metres = Math.hypot(dx, dy) * this.mpu;
-      const want = Math.atan2(dx, -dy);
-      let diff = want - this.heading;
-      while (diff > Math.PI) diff -= Math.PI * 2;
-      while (diff < -Math.PI) diff += Math.PI * 2;
-      steer = Math.max(-1, Math.min(1, diff * 2.2));
-      throttle = metres > 12 ? 1 : 0;
-      // Slow down for a hairpin so the turn stays tight.
-      if (Math.abs(diff) > 1.6) throttle = 0.35;
+      const want = Math.atan2(control.target.x - this.pos.x, control.target.y - this.pos.y);
+      const diff = wrap(want - this.heading);
+      steerIn = Math.max(-1, Math.min(1, diff * 2.5));
+      throttle = Math.abs(diff) > 1.4 ? 0.3 : 1;
     }
 
-    if (throttle > 0) this.speed += ACCEL * throttle * dt;
-    else if (throttle < 0) this.speed -= ACCEL * 1.6 * dt;
-    else this.speed -= DRAG * dt;
-    this.speed = Math.max(0, Math.min(MAX_SPEED, this.speed));
-    const grip = 0.45 + 0.55 * Math.min(1, this.speed / 8);
-    this.heading += steer * TURN * grip * dt;
+    const surface = this.world?.surface(this.pos);
+    this.onRoad = surface ? surface.onRoad : true;
+    this.roadName = surface?.roadName ?? "";
+    const cap = this.onRoad ? TOP_SPEED : OFFROAD_SPEED;
 
-    const units = (this.speed * dt) / this.mpu;
-    this.pos = {
-      x: this.pos.x + Math.sin(this.heading) * units,
-      y: this.pos.y - Math.cos(this.heading) * units,
-    };
-    this.clampToBounds();
+    if (throttle > 0) this.speed += ACCEL * throttle * Math.max(0.15, 1 - this.speed / (cap * 1.08)) * dt * 1.6;
+    else if (throttle < 0) this.speed -= BRAKE * -throttle * dt;
+    else this.speed -= Math.sign(this.speed) * Math.min(Math.abs(this.speed), COAST_DRAG * dt);
+    if (this.speed > cap) this.speed = Math.max(cap, this.speed - BRAKE * 0.6 * dt);
+    this.speed = Math.max(-4, Math.min(TOP_SPEED, this.speed));
+
+    // Smooth the steering, then turn by an amount that shrinks as speed rises.
+    this.steer += (steerIn - this.steer) * Math.min(1, dt * STEER_RESPONSE);
+    const speedShare = Math.min(1, Math.abs(this.speed) / TOP_SPEED);
+    const grip = Math.min(1, Math.abs(this.speed) / 3);
+    const yaw = this.steer * grip * (YAW_SLOW + (YAW_FAST - YAW_SLOW) * speedShare) * (this.speed < 0 ? -1 : 1);
+    this.heading = wrap(this.heading + yaw * dt);
+
+    // Lane assist: with the stick near centre, ease into the line of the road.
+    if (surface?.roadHeading != null && this.onRoad && Math.abs(steerIn) < 0.15 && this.speed > 4) {
+      const a = wrap(surface.roadHeading - this.heading);
+      const b = wrap(surface.roadHeading + Math.PI - this.heading);
+      const diff = Math.abs(a) < Math.abs(b) ? a : b;
+      if (Math.abs(diff) < 0.5) this.heading = wrap(this.heading + diff * Math.min(1, dt * 2.2));
+    }
+
+    const d = this.speed * dt;
+    const next = { x: this.pos.x + Math.sin(this.heading) * d, y: this.pos.y + Math.cos(this.heading) * d };
+    if (this.world?.blocked(next)) {
+      // Glance off the wall: find the nearest free direction, slide that way and turn toward it.
+      let moved = false;
+      for (const a of [0.25, -0.25, 0.5, -0.5, 0.8, -0.8, 1.2, -1.2, 1.6, -1.6]) {
+        const h = this.heading + a;
+        const p = { x: this.pos.x + Math.sin(h) * d, y: this.pos.y + Math.cos(h) * d };
+        if (!this.world.blocked(p)) {
+          this.pos = p;
+          this.heading = wrap(this.heading + a * 0.3);
+          this.speed *= 1 - Math.min(0.6, Math.abs(a) * 0.3);
+          moved = true;
+          break;
+        }
+      }
+      if (!moved) this.speed = -Math.min(3, Math.abs(this.speed) * 0.3 + 1); // bounce back off a dead end
+      if (this.bumpTimer === 0 && !moved) {
+        events.bump = true;
+        this.bumpTimer = 1.2;
+      }
+    } else {
+      this.pos = next;
+    }
+    this.pos.x = Math.max(this.min.x, Math.min(this.max.x, this.pos.x));
+    this.pos.y = Math.max(this.min.y, Math.min(this.max.y, this.pos.y));
+
     const last = this.trail[this.trail.length - 1];
-    if (!last || Math.hypot(last.x - this.pos.x, last.y - this.pos.y) * this.mpu > 12) {
+    if (!last || dist(last, this.pos) > 8) {
       this.trail.push({ ...this.pos });
-      if (this.trail.length > 900) this.trail.shift();
+      if (this.trail.length > 1500) this.trail.shift();
     }
-    return this.checkIn();
+    const hit = this.checkIn();
+    if (hit) events.checkIn = hit;
+    return events;
   }
 
-  private clampToBounds(): void {
-    const b = this.city.bounds;
-    const nw = project(b.north, b.west);
-    const se = project(b.south, b.east);
-    this.pos.x = Math.max(nw.x, Math.min(se.x, this.pos.x));
-    this.pos.y = Math.max(nw.y, Math.min(se.y, this.pos.y));
-  }
-
-  private checkIn(): CheckIn | null {
-    const here = this.latLon();
+  private checkIn(): { place: Place; correct: boolean } | null {
+    if (this.inside) {
+      const p = this.local.get(this.inside)!;
+      if (dist(p, this.pos) > CHECK_IN_METRES * 1.6) this.inside = null;
+    }
     let nearest: Place | null = null;
     let best = Infinity;
     for (const place of this.places) {
-      const d = haversine(here.lat, here.lon, place.lat, place.lon);
+      const d = dist(this.local.get(place.id)!, this.pos);
       if (d < best) {
         best = d;
         nearest = place;
       }
-    }
-    if (this.inside) {
-      const p = this.places.find((x) => x.id === this.inside)!;
-      if (haversine(here.lat, here.lon, p.lat, p.lon) > CHECK_IN_METRES * 1.5) this.inside = null;
     }
     if (!nearest || best > CHECK_IN_METRES || nearest.id === this.inside) return null;
     this.inside = nearest.id;
@@ -152,7 +200,6 @@ export class RideGame {
     if (correct) {
       this.grid.push(this.arrowUsed ? "red" : this.hintUsed ? "orange" : this.wrongHere > 0 ? "yellow" : "green");
       this.phase = "reveal";
-      this.speed = 0;
     } else {
       this.wrongHere += 1;
       this.penalty += WRONG_PENALTY;
@@ -175,7 +222,6 @@ export class RideGame {
     }
   }
 
-  /** Call after the reveal card is closed. */
   nextStop(): void {
     if (this.phase !== "reveal") return;
     this.stopIndex += 1;
@@ -185,7 +231,6 @@ export class RideGame {
     this.phase = this.stopIndex >= this.route.stops.length ? "connect" : "riding";
   }
 
-  /** Three tries at the connect. Returns true when the guess is right. */
   guessConnect(guess: string): boolean {
     if (this.phase !== "connect") return false;
     this.connectTries += 1;

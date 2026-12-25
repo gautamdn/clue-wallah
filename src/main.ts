@@ -15,8 +15,10 @@ import {
   type DayResult,
   type Streak,
 } from "./engine/daily.ts";
-import { MapView } from "./engine/map.ts";
-import { RideGame, type Control } from "./engine/ride.ts";
+import { RideGame, TOP_SPEED, type Control } from "./engine/ride.ts";
+import { loadCityMap, type CityMap } from "./world/citymap.ts";
+import { Minimap } from "./world/minimap.ts";
+import { Scene3D } from "./world/scene3d.ts";
 import { shareCard, shareText } from "./engine/share.ts";
 import { hornHonk, setMuted, stingRight, stingWrong, unlockAudio } from "./engine/sound.ts";
 
@@ -26,10 +28,14 @@ const canvas = $<HTMLCanvasElement>("map");
 let city: City = cityFromHash(location.hash);
 let ride = 1;
 let route: Route = city.routes[0]!;
-let map = new MapView(canvas, city);
+let cityMap: CityMap | null = null;
+let scene: Scene3D | null = null;
+let minimap: Minimap | null = null;
 let game: RideGame | null = null;
 let last = performance.now();
-let held: { x: number; y: number } | null = null;
+// Thumb control: where the finger went down, and where it is now.
+let held: { x0: number; y0: number; x: number } | null = null;
+let braking = false;
 const keys = new Set<string>();
 let toastTimer = 0;
 let muted = store.get<boolean>("cw:muted") ?? false;
@@ -42,10 +48,15 @@ function show(id: "home" | "hud" | "result"): void {
   for (const s of ["home", "hud", "result"]) $(s).classList.toggle("hidden", s !== id);
 }
 
-function setup(): void {
+let loadId = 0;
+
+async function setup(): Promise<void> {
   city = cityFromHash(location.hash);
-  map = new MapView(canvas, city);
-  (globalThis as { __cwMap?: MapView }).__cwMap = map; // lets the UI smoke test aim the pointer
+  const id = ++loadId;
+  const startBtn = $<HTMLButtonElement>("start");
+  startBtn.disabled = true;
+  startBtn.textContent = `Loading ${city.name}…`;
+  $("home-start").textContent = `You start at ${city.start.label}.`;
   ride = rideNumber(city.launch, new Date());
   route = city.routes[routeIndex(ride, city.routes.length)]!;
   game = null;
@@ -60,14 +71,25 @@ function setup(): void {
   const done = store.get<DayResult>(resultKey());
   if (done) showResult(done);
   else show("home");
+  const loaded = await loadCityMap(city);
+  if (id !== loadId) return;
+  cityMap = loaded;
+  scene = new Scene3D(canvas, city, loaded);
+  scene.warmUp(loaded.frame.toLocal(city.start.lat, city.start.lon));
+  minimap = new Minimap($<HTMLCanvasElement>("minimap"), city, loaded);
+  // For the UI smoke test, which drives the real controls.
+  (globalThis as { __cw?: unknown }).__cw = { map: loaded, game: () => game };
+  startBtn.disabled = false;
+  startBtn.textContent = "Start today's ride";
 }
 
 function start(): void {
+  if (!cityMap || !scene) return;
   unlockAudio();
-  game = new RideGame(city, route);
-  map.overview = false;
-  map.snap(game.pos);
+  game = new RideGame(city, route, cityMap.frame, cityMap);
+  scene.view = "ride";
   $("zoom-btn").setAttribute("aria-pressed", "false");
+  $("zoom-btn").textContent = "Map";
   show("hud");
   renderStop();
   toast(route.intro.split(".")[0] + ".", 3200);
@@ -102,27 +124,48 @@ function toast(text: string, ms = 2200): void {
   toastTimer = window.setTimeout(() => el.classList.add("hidden"), ms);
 }
 
+const BUMPS = ["Dhoom! Mind the wall.", "Arre, that's a building.", "Easy, boss. Walls don't move.", "Thud. Reverse, reverse."];
+
 function pick<T>(list: T[]): T {
   return list[Math.floor(Math.random() * list.length)]!;
 }
 
+const STEER_PX = 80; // how far the thumb slides for full lock
+
 function control(): Control {
-  if (held && game) return { target: map.toWorld(held.x, held.y) };
-  const steer = (keys.has("ArrowRight") || keys.has("d") ? 1 : 0) - (keys.has("ArrowLeft") || keys.has("a") ? 1 : 0);
-  const throttle = (keys.has("ArrowUp") || keys.has("w") ? 1 : 0) - (keys.has("ArrowDown") || keys.has("s") ? 1 : 0);
-  return { steer, throttle };
+  const keySteer = (keys.has("ArrowRight") || keys.has("d") ? 1 : 0) - (keys.has("ArrowLeft") || keys.has("a") ? 1 : 0);
+  const keyGas = (keys.has("ArrowUp") || keys.has("w") ? 1 : 0) - (keys.has("ArrowDown") || keys.has("s") || keys.has(" ") ? 1 : 0);
+  if (braking) return { steer: held ? thumbSteer() : keySteer, throttle: -1 };
+  if (held) return { steer: thumbSteer(), throttle: 1 };
+  return { steer: keySteer, throttle: keyGas };
+}
+
+function thumbSteer(): number {
+  if (!held) return 0;
+  const raw = Math.max(-1, Math.min(1, (held.x - held.x0) / STEER_PX));
+  // A small dead zone, then a gentle curve so small slides make small turns.
+  const dz = Math.abs(raw) < 0.06 ? 0 : raw;
+  return Math.sign(dz) * Math.abs(dz) ** 1.35;
 }
 
 function frame(now: number): void {
   const dt = Math.max(0, Math.min(0.05, (now - last) / 1000));
   last = now;
   if (game) {
-    const hit = game.step(dt, control());
-    if (hit) onCheckIn(hit.correct, hit.place.name);
-    map.follow(game.pos, dt);
+    const ev = game.step(dt, control());
+    if (ev.checkIn) onCheckIn(ev.checkIn.correct, ev.checkIn.place.name);
+    if (ev.bump) {
+      scene?.bump();
+      hornHonk();
+      toast(pick(BUMPS), 1400);
+    }
     $("clock").textContent = secondsToClock(game.totalSeconds);
+    // Shown on an auto's scale: flat out reads 60 km/h, though the game runs faster than real traffic.
+    $("speed").textContent = String(Math.round((Math.abs(game.speed) / TOP_SPEED) * 60));
+    $("road").textContent = game.onRoad ? game.roadName : "Off the road";
+    minimap?.draw(game);
   }
-  map.draw(game, now);
+  scene?.update(game, dt, now);
   requestAnimationFrame(frame);
 }
 
@@ -134,7 +177,7 @@ function onCheckIn(correct: boolean, name: string): void {
     return;
   }
   stingRight();
-  held = null;
+  endThumb();
   renderDots();
   $("reveal-cheer").textContent = pick(city.cheers);
   $("reveal-place").textContent = name;
@@ -259,7 +302,7 @@ function escapeHtml(value: string): string {
   return value.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 }
 
-// Input: hold anywhere on the map to steer there.
+// Input: put a thumb down to drive, slide it sideways to steer, lift it to coast.
 canvas.addEventListener("pointerdown", (e) => {
   if (!game || game.phase !== "riding") return;
   try {
@@ -267,20 +310,38 @@ canvas.addEventListener("pointerdown", (e) => {
   } catch {
     /* some browsers refuse capture for synthetic or pen input */
   }
-  held = { x: e.clientX, y: e.clientY };
-  if ($("sheet").classList.contains("closed") === false && window.innerHeight < 720) {
+  held = { x0: e.clientX, y0: e.clientY, x: e.clientX };
+  const ui = $("steer-ui");
+  ui.style.left = `${e.clientX}px`;
+  ui.style.top = `${e.clientY}px`;
+  ui.classList.remove("hidden");
+  $("steer-knob").style.left = "50%";
+  if (!$("sheet").classList.contains("closed")) {
     $("sheet").classList.add("closed");
     $("sheet-tab").setAttribute("aria-expanded", "false");
   }
 });
 canvas.addEventListener("pointermove", (e) => {
-  if (held) held = { x: e.clientX, y: e.clientY };
+  if (!held) return;
+  held.x = e.clientX;
+  const off = Math.max(-1, Math.min(1, (held.x - held.x0) / STEER_PX));
+  $("steer-knob").style.left = `${50 + off * 50}%`;
 });
-for (const type of ["pointerup", "pointercancel", "lostpointercapture"]) canvas.addEventListener(type, () => (held = null));
+function endThumb(): void {
+  held = null;
+  $("steer-ui").classList.add("hidden");
+}
+for (const type of ["pointerup", "pointercancel", "lostpointercapture"]) canvas.addEventListener(type, endThumb);
+const brake = $("brake");
+brake.addEventListener("pointerdown", (e) => {
+  braking = true;
+  e.preventDefault();
+});
+for (const type of ["pointerup", "pointercancel", "pointerleave"]) brake.addEventListener(type, () => (braking = false));
 window.addEventListener("keydown", (e) => {
   if ((e.target as HTMLElement).tagName === "INPUT") return;
   const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
-  if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "w", "a", "s", "d"].includes(k)) {
+  if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "w", "a", "s", "d", " "].includes(k)) {
     keys.add(k);
     e.preventDefault();
   }
@@ -289,7 +350,8 @@ window.addEventListener("keydown", (e) => {
 window.addEventListener("keyup", (e) => keys.delete(e.key.length === 1 ? e.key.toLowerCase() : e.key));
 window.addEventListener("blur", () => {
   keys.clear();
-  held = null;
+  endThumb();
+  braking = false;
 });
 
 $("start").addEventListener("click", start);
@@ -316,12 +378,13 @@ $("arrow-btn").addEventListener("click", () => {
   if (!game) return;
   game.useArrow();
   ($("arrow-btn") as HTMLButtonElement).disabled = true;
-  toast("Follow the red arrow. The meter's running.");
+  toast("Follow the red beacon and the red dot on the minimap.");
 });
 $("zoom-btn").addEventListener("click", () => {
-  map.overview = !map.overview;
-  $("zoom-btn").setAttribute("aria-pressed", String(map.overview));
-  $("zoom-btn").textContent = map.overview ? "Ride" : "Map";
+  if (!scene) return;
+  scene.view = scene.view === "map" ? "ride" : "map";
+  $("zoom-btn").setAttribute("aria-pressed", String(scene.view === "map"));
+  $("zoom-btn").textContent = scene.view === "map" ? "Ride" : "Map";
 });
 $("mute-btn").addEventListener("click", () => {
   muted = !muted;
@@ -331,7 +394,7 @@ $("mute-btn").addEventListener("click", () => {
   $("mute-btn").textContent = muted ? "Muted" : "Sound";
 });
 $("mute-btn").textContent = muted ? "Muted" : "Sound";
-window.addEventListener("hashchange", setup);
+window.addEventListener("hashchange", () => void setup());
 
-setup();
+void setup();
 requestAnimationFrame(frame);

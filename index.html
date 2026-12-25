@@ -27,11 +27,12 @@
           <p class="ride-no" id="home-ride">Ride #1</p>
           <p class="ride-title" id="home-title"></p>
           <p class="intro" id="home-intro"></p>
-          <button class="big" id="start" type="button">Start today's ride</button>
+          <p class="start-from" id="home-start"></p>
+          <button class="big" id="start" type="button" disabled>Loading the city…</button>
           <p class="streak-line" id="home-streak"></p>
           <ol class="how">
-            <li>Crack the clue. The answer is a real place on the map.</li>
-            <li>Hold anywhere on the map to steer your auto there. Arrow keys work too.</li>
+            <li>Crack the clue. The answer is a real place, under a yellow beacon.</li>
+            <li>Put your thumb down to drive, slide it left or right to steer, lift it to slow. Arrow keys work too.</li>
             <li>Reach every stop, then name what links them.</li>
           </ol>
           <p class="preview-note hidden" id="home-preview">Preview city: not in the daily rotation yet.</p>
@@ -46,7 +47,11 @@
         <button class="icon" id="zoom-btn" type="button" aria-label="Show whole map">Map</button>
         <button class="icon" id="mute-btn" type="button" aria-label="Sound off">Sound</button>
       </div>
+      <canvas id="minimap" width="240" height="240" aria-label="Minimap"></canvas>
+      <div class="meter"><b id="speed">0</b><span>km/h</span><small id="road"></small></div>
       <div class="toast hidden" id="toast"></div>
+      <div class="steer-ui hidden" id="steer-ui"><span id="steer-knob"></span></div>
+      <button class="brake" id="brake" type="button" aria-label="Brake">BRAKE</button>
       <div class="sheet" id="sheet">
         <button class="sheet-tab" id="sheet-tab" type="button" aria-expanded="true">
           <span id="stop-label">Stop 1 of 4</span><span class="chev" aria-hidden="true"></span>
