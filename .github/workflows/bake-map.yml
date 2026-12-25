@@ -1,0 +1,36 @@
+name: Bake map data
+# Pulls real streets and buildings from OpenStreetMap and commits them to the branch,
+# so the game and its previews never need to reach Overpass themselves.
+on:
+  workflow_dispatch:
+    inputs:
+      city:
+        description: City id from scripts/bake-osm.mjs
+        default: bengaluru
+  push:
+    paths:
+      - scripts/bake-osm.mjs
+      - .github/workflows/bake-map.yml
+permissions:
+  contents: write
+jobs:
+  bake:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Bake
+        run: |
+          node scripts/bake-osm.mjs ${{ github.event.inputs.city || 'bengaluru' }}
+          node scripts/bake-osm.mjs bombay || echo "Bombay bake failed, keeping the old file"
+      - name: Commit if changed
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/data
+          git diff --cached --quiet && exit 0
+          git commit -m "Bake OpenStreetMap data for the 3D ride"
+          git push
