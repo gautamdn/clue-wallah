@@ -7,6 +7,8 @@ export interface Place {
   lon: number;
   /** Where the coordinate came from, so anyone can re-check it. */
   source: string;
+  /** Check-in distance in metres for big sites like stadiums and parks. Default 35. */
+  radius?: number;
 }
 
 export interface Stop {

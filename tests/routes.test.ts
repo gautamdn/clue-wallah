@@ -6,7 +6,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { CITIES } from "../src/cities/index.ts";
 import { dist, LocalFrame, type Vec } from "../src/engine/frame.ts";
 import { gradeConnect } from "../src/engine/grade.ts";
-import { CHECK_IN_METRES, RideGame } from "../src/engine/ride.ts";
+import { CHECK_IN_METRES, RideGame, radiusOf } from "../src/engine/ride.ts";
 import { CityMap, type BakedMap } from "../src/world/citymap.ts";
 import { RoadGrid } from "../src/world/router.ts";
 
@@ -37,7 +37,7 @@ for (const city of CITIES) {
       for (const q of city.places) {
         if (q === p) continue;
         const d = dist(frame.toLocal(p.lat, p.lon), frame.toLocal(q.lat, q.lon));
-        assert.ok(d >= CHECK_IN_METRES * 2, `${p.name} and ${q.name} are only ${Math.round(d)} m apart`);
+        assert.ok(d >= radiusOf(p) + radiusOf(q) + 20, `${p.name} and ${q.name} are only ${Math.round(d)} m apart`);
       }
     }
   });
@@ -47,7 +47,7 @@ for (const city of CITIES) {
       const start = route.start ?? city.start;
       for (const p of city.places) {
         const d = dist(frame.toLocal(start.lat, start.lon), frame.toLocal(p.lat, p.lon));
-        assert.ok(d > CHECK_IN_METRES * 2, `start is on top of ${p.name}`);
+        assert.ok(d > radiusOf(p) + 40, `start is on top of ${p.name}`);
       }
       const game = new RideGame(city, route, frame, map);
       let rideSeconds = 0;
@@ -79,7 +79,8 @@ for (const city of CITIES) {
       assert.ok(!gradeConnect("something unrelated", route.connect.accept));
       assert.ok(gradeConnect(route.connect.accept[0]!, route.connect.accept));
       // The autopilot keeps to roads; players can cut across parks, so they ride faster than this.
-      const limit = city.status === "live" ? 420 : 900;
+      // Gautam's bar: every live ride takes under four minutes of driving.
+      const limit = city.status === "live" ? 240 : 900;
       assert.ok(rideSeconds < limit, `${Math.round(rideSeconds)} s of riding is too long`);
       console.log(`  ${city.short} ${route.title}: ${(roadMetres / 1000).toFixed(1)} km by road, ${Math.round(rideSeconds)} s of riding`);
     });

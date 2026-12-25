@@ -21,6 +21,10 @@ const STEER_RESPONSE = 9;
 const YAW_SLOW = 2.5; // rad/s near walking pace
 const YAW_FAST = 1.05; // rad/s at top speed
 
+export function radiusOf(place: Place): number {
+  return place.radius ?? CHECK_IN_METRES;
+}
+
 export interface Control {
   /** -1 full left .. 1 full right. */
   steer?: number;
@@ -182,19 +186,20 @@ export class RideGame {
 
   private checkIn(): { place: Place; correct: boolean } | null {
     if (this.inside) {
-      const p = this.local.get(this.inside)!;
-      if (dist(p, this.pos) > CHECK_IN_METRES * 1.6) this.inside = null;
+      const p = this.places.find((x) => x.id === this.inside)!;
+      if (dist(this.local.get(p.id)!, this.pos) > radiusOf(p) * 1.6) this.inside = null;
     }
+    // The place whose check-in circle we're deepest inside.
     let nearest: Place | null = null;
     let best = Infinity;
     for (const place of this.places) {
-      const d = dist(this.local.get(place.id)!, this.pos);
+      const d = dist(this.local.get(place.id)!, this.pos) / radiusOf(place);
       if (d < best) {
         best = d;
         nearest = place;
       }
     }
-    if (!nearest || best > CHECK_IN_METRES || nearest.id === this.inside) return null;
+    if (!nearest || best > 1 || nearest.id === this.inside) return null;
     this.inside = nearest.id;
     const correct = nearest.id === this.stop.answer;
     if (correct) {

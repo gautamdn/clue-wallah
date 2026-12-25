@@ -1,11 +1,13 @@
-// Shortest drivable path on the real road network, on a 4 m grid. The route tests use it to prove
-// every stop can be reached by road, and to measure how long each ride really takes.
+// Fastest drivable path across the real city on a 4 m grid, costed like the game drives:
+// roads at full speed, open ground (parks, plazas, empty lots) at off-road speed, buildings never.
+// The route tests use it to prove every stop is reachable and to time each ride.
 import type { Vec } from "../engine/frame.ts";
 import { LocalFrame } from "../engine/frame.ts";
 import type { BakedMap } from "./citymap.ts";
 import { ROAD_HALF } from "./citymap.ts";
 
 const CELL = 4;
+const OFFROAD_COST = 30 / 14; // top speed on road over top speed off it
 
 export class RoadGrid {
   readonly w: number;
@@ -24,7 +26,9 @@ export class RoadGrid {
     this.minY = minY - 20;
     this.w = Math.ceil((maxX - minX + 40) / CELL);
     this.h = Math.ceil((maxY - minY + 40) / CELL);
-    this.open = new Uint8Array(this.w * this.h);
+    // 0 = building, 1 = road, 2 = open ground.
+    this.open = new Uint8Array(this.w * this.h).fill(2);
+    for (const b of data.buildings) this.fillPolygon(b.p);
     for (const r of data.roads) {
       const half = Math.max(2, (ROAD_HALF[r.c] ?? 3) * 0.6);
       for (let i = 0; i + 3 < r.p.length; i += 2) this.paint(r.p[i]!, r.p[i + 1]!, r.p[i + 2]!, r.p[i + 3]!, half);
@@ -32,7 +36,29 @@ export class RoadGrid {
     this.keepLargestNetwork();
   }
 
-  /** Footpaths inside parks and gated compounds can be islands; route only on the connected city. */
+  private fillPolygon(p: number[]): void {
+    let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+    for (let i = 0; i + 1 < p.length; i += 2) {
+      minX = Math.min(minX, p[i]!);
+      maxX = Math.max(maxX, p[i]!);
+      minY = Math.min(minY, p[i + 1]!);
+      maxY = Math.max(maxY, p[i + 1]!);
+    }
+    const x0 = Math.max(0, Math.floor((minX - this.minX) / CELL)), x1 = Math.min(this.w - 1, Math.floor((maxX - this.minX) / CELL));
+    const y0 = Math.max(0, Math.floor((minY - this.minY) / CELL)), y1 = Math.min(this.h - 1, Math.floor((maxY - this.minY) / CELL));
+    for (let cy = y0; cy <= y1; cy += 1)
+      for (let cx = x0; cx <= x1; cx += 1) {
+        const x = cx * CELL + this.minX + CELL / 2, y = cy * CELL + this.minY + CELL / 2;
+        let hit = false;
+        for (let i = 0, j = p.length - 2; i < p.length; j = i, i += 2) {
+          const xi = p[i]!, yi = p[i + 1]!, xj = p[j]!, yj = p[j + 1]!;
+          if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) hit = !hit;
+        }
+        if (hit) this.open[cy * this.w + cx] = 0;
+      }
+  }
+
+  /** Courtyards and gated compounds can be islands; route only on the connected city. */
   private keepLargestNetwork(): void {
     const label = new Int32Array(this.w * this.h);
     let best = 0, bestSize = 0, next = 0;
@@ -60,7 +86,7 @@ export class RoadGrid {
         best = next;
       }
     }
-    for (let i = 0; i < label.length; i += 1) this.open[i] = label[i] === best ? 1 : 0;
+    for (let i = 0; i < label.length; i += 1) if (label[i] !== best) this.open[i] = 0;
   }
 
   private paint(ax: number, ay: number, bx: number, by: number, half: number): void {
@@ -120,7 +146,7 @@ export class RoadGrid {
         if (nx < 0 || ny < 0 || nx >= this.w || ny >= this.h) continue;
         const n = ny * this.w + nx;
         if (!this.open[n]) continue;
-        const nc = cost[cur]! + c;
+        const nc = cost[cur]! + c * (this.open[n] === 1 ? 1 : OFFROAD_COST);
         if (nc < cost[n]!) {
           cost[n] = nc;
           prev[n] = cur;
