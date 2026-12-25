@@ -36,6 +36,8 @@ let last = performance.now();
 // Thumb control: where the finger went down, and where it is now.
 let held: { x0: number; y0: number; x: number } | null = null;
 let braking = false;
+// A replay after today's ride is done: same route, no effect on the saved result or the streak.
+let practice = false;
 const keys = new Set<string>();
 let toastTimer = 0;
 let muted = store.get<boolean>("cw:muted") ?? false;
@@ -83,8 +85,9 @@ async function setup(): Promise<void> {
   startBtn.textContent = "Start today's ride";
 }
 
-function start(): void {
+function start(asPractice = false): void {
   if (!cityMap || !scene) return;
+  practice = asPractice;
   unlockAudio();
   game = new RideGame(city, route, cityMap.frame, cityMap);
   scene.view = "ride";
@@ -238,10 +241,15 @@ function finish(): void {
     maxScore: max,
     rank: rankFor(score, max, city.ranks),
   };
+  game = null;
+  if (practice) {
+    showResult(store.get<DayResult>(resultKey()) ?? result);
+    $("res-next").textContent = `Practice run done in ${secondsToClock(result.seconds)}. Today's saved result and your streak stay the same.`;
+    return;
+  }
   store.set(resultKey(), result);
   store.set(streakKey(), nextStreak(store.get<Streak>(streakKey()), ride));
   store.set(`cw:${city.id}:last-played`, localDateKey(new Date()));
-  game = null;
   showResult(result);
 }
 
@@ -354,7 +362,8 @@ window.addEventListener("blur", () => {
   braking = false;
 });
 
-$("start").addEventListener("click", start);
+$("start").addEventListener("click", () => start(false));
+$("again-btn").addEventListener("click", () => start(true));
 $("next-btn").addEventListener("click", next);
 $("connect-form").addEventListener("submit", guess);
 $("giveup-btn").addEventListener("click", () => {
