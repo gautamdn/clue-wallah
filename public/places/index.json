@@ -1,0 +1,411 @@
+[
+ {
+  "id": "in/mumbai",
+  "name": "Mumbai",
+  "country": "India",
+  "center": [
+   18.952,
+   72.826
+  ],
+  "landmarks": [
+   {
+    "id": "w28845634",
+    "name": "Gateway of India",
+    "at": [
+     18.921963,
+     72.834563
+    ]
+   },
+   {
+    "id": "w107441516",
+    "name": "Chhatrapati Shivaji Maharaj Terminus",
+    "at": [
+     18.939856,
+     72.835361
+    ]
+   },
+   {
+    "id": "w970357483",
+    "name": "Haji Ali Dargah",
+    "at": [
+     18.982754,
+     72.808855
+    ]
+   },
+   {
+    "id": "w206808196",
+    "name": "CSMVS Museum",
+    "at": [
+     18.926839,
+     72.832649
+    ]
+   },
+   {
+    "id": "w1466720480",
+    "name": "Rajabai Clock Tower",
+    "at": [
+     18.929666,
+     72.830037
+    ]
+   }
+  ],
+  "sources": [
+   {
+    "name": "OpenStreetMap contributors",
+    "license": "ODbL-1.0",
+    "url": "https://www.openstreetmap.org/copyright",
+    "used": "Buildings, streets, water, parks"
+   },
+   {
+    "name": "Terrain Tiles (Mapzen, hosted by AWS)",
+    "license": "Various open licenses",
+    "url": "https://github.com/tilezen/joerd/blob/master/docs/attribution.md",
+    "used": "Ground heights along the water"
+   },
+   {
+    "name": "OpenGeoHub, GEDTM30 v1.2, edited by OpenCities",
+    "license": "CC BY 4.0",
+    "url": "https://zenodo.org/records/18887460",
+    "used": "Ground heights"
+   },
+   {
+    "name": "OpenCities, original shapes",
+    "license": "MIT",
+    "url": "https://github.com/william-wei-zhu/opencities/blob/main/site/scripts/art/mumbai.mjs",
+    "used": "Shapes of the Gateway of India, Chhatrapati Shivaji Maharaj Terminus and Rajabai Clock Tower"
+   }
+  ]
+ },
+ {
+  "id": "jp/tokyo",
+  "name": "Tokyo",
+  "country": "Japan",
+  "center": [
+   35.675,
+   139.755
+  ],
+  "landmarks": [
+   {
+    "id": "r4247312",
+    "name": "Tokyo Tower",
+    "at": [
+     35.658589,
+     139.745447
+    ]
+   },
+   {
+    "id": "w288269147",
+    "name": "Tokyo Skytree",
+    "at": [
+     35.710045,
+     139.810717
+    ]
+   },
+   {
+    "id": "w91008673",
+    "name": "Sensō-ji",
+    "at": [
+     35.714681,
+     139.796747
+    ]
+   },
+   {
+    "id": "r4856156",
+    "name": "Tokyo Station",
+    "at": [
+     35.681219,
+     139.766031
+    ]
+   },
+   {
+    "id": "w617560918",
+    "name": "Shibuya Scramble Square",
+    "at": [
+     35.658394,
+     139.702211
+    ]
+   }
+  ],
+  "sources": [
+   {
+    "name": "OpenStreetMap contributors",
+    "license": "ODbL-1.0",
+    "url": "https://www.openstreetmap.org/copyright",
+    "used": "Buildings, streets, water, parks"
+   },
+   {
+    "name": "Terrain Tiles (Mapzen, hosted by AWS)",
+    "license": "Various open licenses",
+    "url": "https://github.com/tilezen/joerd/blob/master/docs/attribution.md",
+    "used": "Ground heights"
+   },
+   {
+    "name": "Project PLATEAU, Ministry of Land, Infrastructure, Transport and Tourism (Japan), edited by OpenCities",
+    "license": "CC BY 4.0, also usable under the ODbL",
+    "url": "https://www.mlit.go.jp/plateau/",
+    "used": "Ground heights, shapes of some landmarks, and heights of buildings that the map has no height for"
+   },
+   {
+    "name": "OpenCities, original landmark shapes",
+    "license": "MIT",
+    "url": "https://github.com/william-wei-zhu/opencities/blob/main/site/scripts/art/tokyo.mjs",
+    "used": "Shapes of Tokyo Tower, Tokyo Skytree, Sensō-ji and Zōjō-ji's Sangedatsumon gate"
+   }
+  ]
+ },
+ {
+  "id": "fr/paris",
+  "name": "Paris",
+  "country": "France",
+  "center": [
+   48.8635,
+   2.3225
+  ],
+  "landmarks": [
+   {
+    "id": "w5013364",
+    "name": "Eiffel Tower",
+    "at": [
+     48.85826,
+     2.2945
+    ]
+   },
+   {
+    "id": "r3262297",
+    "name": "Louvre Palace",
+    "at": [
+     48.860972,
+     2.335563
+    ]
+   },
+   {
+    "id": "w201611261",
+    "name": "Notre-Dame",
+    "at": [
+     48.853066,
+     2.349683
+    ]
+   },
+   {
+    "id": "w226413508",
+    "name": "Arc de Triomphe",
+    "at": [
+     48.873778,
+     2.295041
+    ]
+   },
+   {
+    "id": "w23762981",
+    "name": "Sacré-Cœur",
+    "at": [
+     48.886747,
+     2.343023
+    ]
+   }
+  ],
+  "sources": [
+   {
+    "name": "OpenStreetMap contributors",
+    "license": "ODbL-1.0",
+    "url": "https://www.openstreetmap.org/copyright",
+    "used": "Buildings, streets, water, parks"
+   },
+   {
+    "name": "Terrain Tiles (Mapzen, hosted by AWS)",
+    "license": "Various open licenses",
+    "url": "https://github.com/tilezen/joerd/blob/master/docs/attribution.md",
+    "used": "Ground heights"
+   },
+   {
+    "name": "IGN, BD TOPO",
+    "license": "Licence Ouverte 2.0",
+    "url": "https://geoservices.ign.fr/bdtopo",
+    "used": "Heights of buildings up to the gutter, and what their roofs and walls are made of"
+   },
+   {
+    "name": "Ville de Paris, Les arbres",
+    "license": "ODbL-1.0",
+    "url": "https://opendata.paris.fr/explore/dataset/les-arbres/",
+    "used": "Positions and heights of trees"
+   },
+   {
+    "name": "IGN, BD ORTHO",
+    "license": "Licence Ouverte 2.0",
+    "url": "https://geoservices.ign.fr/bdortho",
+    "used": "Aerial photos, and where trees stand in parks"
+   },
+   {
+    "name": "william-wei-zhu",
+    "license": "MIT",
+    "url": "https://github.com/william-wei-zhu/opencities",
+    "used": "Shapes of the Eiffel Tower, the Louvre, Notre-Dame, the Arc de Triomphe and Sacré-Cœur"
+   }
+  ]
+ },
+ {
+  "id": "us/new-york",
+  "name": "New York",
+  "country": "United States",
+  "center": [
+   40.7598,
+   -73.9853
+  ],
+  "landmarks": [
+   {
+    "id": "w32965412",
+    "name": "Statue of Liberty",
+    "at": [
+     40.68933,
+     -74.044574
+    ]
+   },
+   {
+    "id": "w34633854",
+    "name": "Empire State Building",
+    "at": [
+     40.748421,
+     -73.985674
+    ]
+   },
+   {
+    "id": "w375157262",
+    "name": "Brooklyn Bridge",
+    "at": [
+     40.705685,
+     -73.99634
+    ]
+   },
+   {
+    "id": "w42500770",
+    "name": "Chrysler Building",
+    "at": [
+     40.751433,
+     -73.975518
+    ]
+   },
+   {
+    "id": "w713565776",
+    "name": "One World Trade Center",
+    "at": [
+     40.713002,
+     -74.013186
+    ]
+   }
+  ],
+  "sources": [
+   {
+    "name": "OpenStreetMap contributors",
+    "license": "ODbL-1.0",
+    "url": "https://www.openstreetmap.org/copyright",
+    "used": "Buildings, streets, water, parks"
+   },
+   {
+    "name": "Terrain Tiles (Mapzen, hosted by AWS)",
+    "license": "Various open licenses",
+    "url": "https://github.com/tilezen/joerd/blob/master/docs/attribution.md",
+    "used": "Ground heights"
+   },
+   {
+    "name": "NYC Office of Technology and Innovation, Building Footprints",
+    "license": "No restrictions (NYC Administrative Code 23-502)",
+    "url": "https://data.cityofnewyork.us/d/5zhs-2jue",
+    "used": "Heights of buildings that the map has no height for"
+   },
+   {
+    "name": "NYC Parks, Forestry Tree Points",
+    "license": "No restrictions (NYC Administrative Code 23-502)",
+    "url": "https://data.cityofnewyork.us/d/hn5i-inap",
+    "used": "Positions of trees. Their heights are estimated from the trunk size"
+   },
+   {
+    "name": "USDA NAIP through USGS",
+    "license": "Public domain",
+    "url": "https://www.usgs.gov/centers/eros/science/usgs-eros-archive-aerial-photography-national-agriculture-imagery-program-naip",
+    "used": "Aerial photos, and where trees stand in parks"
+   }
+  ]
+ },
+ {
+  "id": "br/rio-de-janeiro",
+  "name": "Rio de Janeiro",
+  "country": "Brazil",
+  "center": [
+   -22.944,
+   -43.193
+  ],
+  "landmarks": [
+   {
+    "id": "w273632542",
+    "name": "Sugarloaf Cable Car",
+    "at": [
+     -22.950358,
+     -43.16026
+    ]
+   },
+   {
+    "id": "w154966398",
+    "name": "Arcos da Lapa",
+    "at": [
+     -22.91302,
+     -43.179949
+    ]
+   },
+   {
+    "id": "w107748847",
+    "name": "Theatro Municipal",
+    "at": [
+     -22.909099,
+     -43.176575
+    ]
+   },
+   {
+    "id": "r22756127",
+    "name": "Copacabana Palace",
+    "at": [
+     -22.966984,
+     -43.1789
+    ]
+   },
+   {
+    "id": "w372720167",
+    "name": "Museum of Tomorrow",
+    "at": [
+     -22.894472,
+     -43.179541
+    ]
+   }
+  ],
+  "sources": [
+   {
+    "name": "OpenStreetMap contributors",
+    "license": "ODbL-1.0",
+    "url": "https://www.openstreetmap.org/copyright",
+    "used": "Buildings, streets, water, parks"
+   },
+   {
+    "name": "Terrain Tiles (Mapzen, hosted by AWS)",
+    "license": "Various open licenses",
+    "url": "https://github.com/tilezen/joerd/blob/master/docs/attribution.md",
+    "used": "Ground heights"
+   },
+   {
+    "name": "Instituto Pereira Passos, Prefeitura da Cidade do Rio de Janeiro, edited by OpenCities",
+    "license": "CC BY 4.0",
+    "url": "https://www.arcgis.com/home/item.html?id=124f1607b57d4292af5c0dfc2ff8572c",
+    "used": "Bare ground (2019), heights and setbacks of buildings (2013), and houses that the map doesn't have"
+   },
+   {
+    "name": "OpenCities, original landmark shapes",
+    "license": "MIT",
+    "url": "https://github.com/william-wei-zhu/opencities/blob/main/site/scripts/art/rio.mjs",
+    "used": "Shapes of the Sugarloaf cable car, Arcos da Lapa, Candelária, Theatro Municipal and Copacabana Palace"
+   },
+   {
+    "name": "Instituto Pereira Passos, Prefeitura da Cidade do Rio de Janeiro, Mosaico 2024",
+    "license": "CC BY 4.0",
+    "url": "https://www.arcgis.com/home/item.html?id=64ca106e893945ce9657af09cc7c34f5",
+    "used": "Aerial photos"
+   }
+  ]
+ }
+]
