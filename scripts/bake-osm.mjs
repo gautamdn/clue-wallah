@@ -85,6 +85,11 @@ function simplify(pts, tol) {
 }
 
 const flat = (pts) => pts.flat();
+// Closed rings repeat their first point, which would collapse Douglas-Peucker; simplify the open ring.
+function simplifyRing(pts, tol) {
+  const open = pts.length > 2 && pts[0][0] === pts[pts.length - 1][0] && pts[0][1] === pts[pts.length - 1][1] ? pts.slice(0, -1) : pts;
+  return simplify(open, tol);
+}
 function heightOf(tags, i) {
   const h = parseFloat(tags.height);
   if (h > 0 && h < 300) return Math.round(h);
@@ -106,12 +111,14 @@ for (const el of data.elements) {
     if (tags.highway && ROAD_CLASSES[tags.highway]) {
       out.roads.push({ c: ROAD_CLASSES[tags.highway], n: tags.name ?? "", p: flat(simplify(pts, 1.5)) });
     } else if (tags.building) {
-      const sp = simplify(pts, 0.8);
-      if (sp.length >= 4) out.buildings.push({ h: heightOf(tags, bi++), p: flat(sp.slice(0, -1)) });
+      const sp = simplifyRing(pts, 0.8);
+      if (sp.length >= 3) out.buildings.push({ h: heightOf(tags, bi++), p: flat(sp) });
     } else if (tags.natural === "water" || tags.water) {
-      out.water.push({ p: flat(simplify(pts, 2)) });
+      const sp = simplifyRing(pts, 2);
+      if (sp.length >= 3) out.water.push({ p: flat(sp) });
     } else if (tags.leisure || tags.landuse || tags.natural === "wood") {
-      out.green.push({ p: flat(simplify(pts, 2)) });
+      const sp = simplifyRing(pts, 2);
+      if (sp.length >= 3) out.green.push({ p: flat(sp) });
     }
   }
 }
