@@ -1,0 +1,24 @@
+{
+  "name": "clue-wallah",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Race the world, one city a day, in real 3D cities from OpenCities.",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview --host",
+    "test": "node --import ./tests/stubs/register.mjs --test tests/*.test.ts",
+    "vendor": "node scripts/vendor-opencities.mjs"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "@types/three": "^0.180.0",
+    "happy-dom": "^20.14.6",
+    "typescript": "^5.9.3",
+    "vite": "^7.1.0"
+  },
+  "dependencies": {
+    "three": "^0.180.0"
+  }
+}
