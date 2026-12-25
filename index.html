@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+    <meta name="theme-color" content="#0f1f33" />
+    <meta name="description" content="Race the world, one city a day. Find famous landmarks in real 3D cities, learn one true fact at each, and beat the computer teams to the check-in." />
+    <title>Clue Wallah: race the world</title>
+    <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+  </head>
+  <body>
+    <div id="city" aria-label="The city in 3D"></div>
+    <div id="look" aria-hidden="true"></div>
+
+    <div id="hud" hidden>
+      <div class="bar">
+        <button id="menu" aria-label="Pause">☰</button>
+        <span id="timer" aria-label="Time">0:00</span>
+        <span id="coins" aria-label="Coins">🪙 60</span>
+      </div>
+      <button id="clue" aria-live="polite">
+        <span class="compass"><span id="arrow" aria-hidden="true">➤</span><span id="distance">…</span></span>
+        <span class="words"><span id="clue-step"></span><span id="clue-text"></span></span>
+      </button>
+      <div class="travel">
+        <button id="car">🚗 Car</button>
+        <button id="shortcut">⚡ Shortcut</button>
+      </div>
+      <div id="stick" aria-hidden="true"><span id="knob"></span></div>
+      <div class="moves">
+        <button id="hover" aria-label="Hover">🪂</button>
+        <button id="jump" aria-label="Jump">⤒</button>
+      </div>
+    </div>
+
+    <div id="sheet" role="dialog" aria-modal="true"><div id="sheet-body"></div></div>
+    <p class="credit">3D city from <a href="https://opencities.dev" target="_blank" rel="noopener">OpenCities</a> · map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a></p>
+    <script type="module" src="./src/main.ts"></script>
+  </body>
+</html>
