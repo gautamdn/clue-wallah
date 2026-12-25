@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#0b4a32" />
+    <title>Clue Wallah</title>
+    <meta name="claude:search" content="Clue Wallah is a daily quiz ride game. You steer an auto-rickshaw across a real city map to the place each India-style quiz clue points to, then name the connection between the stops. It looks like a green and yellow auto-rickshaw poster, with a Wordle-style share grid." />
+    <meta name="description" content="One ride a day through a real Indian city. Crack India-style quiz clues, ride to the answers, name the connect." />
+    <meta property="og:title" content="Clue Wallah" />
+    <meta property="og:description" content="One ride a day. Real streets. India-style clues." />
+    <link rel="icon" href="./favicon.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&family=Bungee&display=swap" rel="stylesheet" />
+  </head>
+  <body>
+    <canvas id="map" aria-label="City map"></canvas>
+
+    <section id="home" class="screen">
+      <div class="poster">
+        <div class="canopy">
+          <h1>Clue<br />Wallah</h1>
+          <p class="city" id="home-city">Bengaluru</p>
+        </div>
+        <div class="poster-body">
+          <p class="ride-no" id="home-ride">Ride #1</p>
+          <p class="ride-title" id="home-title"></p>
+          <p class="intro" id="home-intro"></p>
+          <button class="big" id="start" type="button">Start today's ride</button>
+          <p class="streak-line" id="home-streak"></p>
+          <ol class="how">
+            <li>Crack the clue. The answer is a real place on the map.</li>
+            <li>Hold anywhere on the map to steer your auto there. Arrow keys work too.</li>
+            <li>Reach every stop, then name what links them.</li>
+          </ol>
+          <p class="preview-note hidden" id="home-preview">Preview city: not in the daily rotation yet.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="hud" class="hidden" aria-live="polite">
+      <div class="topbar">
+        <div class="dots" id="dots"></div>
+        <div class="clock" id="clock">0:00</div>
+        <button class="icon" id="zoom-btn" type="button" aria-label="Show whole map">Map</button>
+        <button class="icon" id="mute-btn" type="button" aria-label="Sound off">Sound</button>
+      </div>
+      <div class="toast hidden" id="toast"></div>
+      <div class="sheet" id="sheet">
+        <button class="sheet-tab" id="sheet-tab" type="button" aria-expanded="true">
+          <span id="stop-label">Stop 1 of 4</span><span class="chev" aria-hidden="true"></span>
+        </button>
+        <div class="sheet-body">
+          <p class="clue" id="clue"></p>
+          <p class="hint hidden" id="hint"></p>
+          <div class="row">
+            <button class="chip" id="hint-btn" type="button">Hint · +20s</button>
+            <button class="chip" id="arrow-btn" type="button">Point me there · +45s</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="reveal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="reveal-place">
+      <div class="card">
+        <p class="cheer" id="reveal-cheer">Sakkath!</p>
+        <h2 id="reveal-place"></h2>
+        <p class="learn-label">Now you know</p>
+        <p class="learn" id="reveal-learn"></p>
+        <button class="big" id="next-btn" type="button">Next clue</button>
+      </div>
+    </section>
+
+    <section id="connect" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="connect-q">
+      <form class="card" id="connect-form">
+        <p class="cheer">Final connect</p>
+        <h2 id="connect-q"></h2>
+        <ol class="stops-list" id="connect-stops"></ol>
+        <label class="field" for="connect-input">Your answer</label>
+        <input id="connect-input" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="60" />
+        <p class="tries" id="connect-tries">Three tries.</p>
+        <button class="big" type="submit">Lock it in</button>
+        <button class="ghost" id="giveup-btn" type="button">I give up</button>
+      </form>
+    </section>
+
+    <section id="result" class="screen hidden">
+      <div class="poster">
+        <div class="canopy small">
+          <p class="wordmark">Clue Wallah</p>
+          <p class="city" id="res-city"></p>
+        </div>
+        <div class="poster-body">
+          <div class="tiles" id="res-tiles"></div>
+          <p class="rank" id="res-rank"></p>
+          <p class="stat" id="res-stat"></p>
+          <p class="connect-reveal" id="res-connect"></p>
+          <button class="big" id="share-btn" type="button">Share result</button>
+          <p class="next-ride" id="res-next"></p>
+          <h3>What you learned today</h3>
+          <ol class="learned" id="res-learned"></ol>
+          <p class="legend">🟩 clean · 🟨 a wrong stop first · 🟧 used the hint · 🟥 needed pointing</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="share" class="modal hidden" role="dialog" aria-modal="true" aria-label="Share your result">
+      <div class="card">
+        <img id="share-img" alt="Your Clue Wallah result card" />
+        <pre id="share-text"></pre>
+        <div class="row">
+          <button class="big" id="native-share" type="button">Share</button>
+          <button class="big alt" id="copy-share" type="button">Copy text</button>
+        </div>
+        <p class="tries" id="share-note">Press and hold the card to save it.</p>
+        <button class="ghost" id="share-close" type="button">Close</button>
+      </div>
+    </section>
+
+    <script type="module" src="./src/main.ts"></script>
+  </body>
+</html>
